@@ -47,6 +47,17 @@ adapter metadata để phát triển tiếp. Vì vậy không có rủi ro cache
 
 Jar: `build\libs\clusterlod-1.0.0.jar`
 
+## Release
+
+Push tag `v*` để GitHub Actions build và tạo Release kèm jar:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Workflow: `.github/workflows/release.yml`
+
 ## Benchmark
 
 ```powershell
