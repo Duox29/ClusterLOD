@@ -1,17 +1,11 @@
 # ClusterLOD
 
 Client-only block-entity render optimization mod for **Minecraft 1.21.1 / NeoForge 21.1.x**.
-The mod does not send packets, modify server logic, or change block-entity data.
 
-- **Working:** Gate (distance/screen-space/budget), Light cache, Atlas/report,
-  `light/medium/high/ultra` profiles, Spark analyzer.
-- **Not implemented yet:** mesh cache, animation LOD, item cache (config foundation only).
-- **Compatibility:** Sodium 0.8.13 and RenderPulse 3.1.4. When RenderPulse is present,
-  the light cache automatically yields to RenderPulse's `LightColorCache`; Gate still works.
 
 ## Results on the ATM10 instance
 
-Test instance: `All the Mods 10 - ATM10-2` — Minecraft 1.21.1, NeoForge 21.1.268,
+Test instance: `All the Mods 10` — Minecraft 1.21.1, NeoForge 21.1.268,
 522 mods.
 
 ### Latest report — `ultra` profile
@@ -29,34 +23,12 @@ light cache `65536 / 24000t`.
 | Light cache | 0 hit / 0 miss |
 
 Compared with the previous D2=32 report (`1.11 ms/frame`), gated BER time dropped
-about **79x** to `0.014 ms/frame`. Light cache recorded 0 hit / 0 miss because nearly
-all BEs were skipped before rendering.
+about **79x** to `0.014 ms/frame`.
 
-**Top skipped types**
-
-| Renderer | Seen | Skipped |
-| --- | ---: | ---: |
-| `CableBusTESR` | 199,260 | 199,260 |
-| `RenderUniversalCable` | 91,368 | 91,368 |
-| `FeederBlockEntityRenderer` | 58,320 | 58,320 |
-| `SacrificialBowlRenderer` | 47,628 | 47,628 |
-| `FakeBlockRenderer` | 43,740 | 43,740 |
-| `RenderPressurizedTube` | 38,371 | 38,371 |
-| `RenderMechanicalPipe` | 36,175 | 36,175 |
-| `SkullBlockRenderer` | 34,992 | 34,992 |
-
-**Remaining rendered types**
-
-| Renderer | Seen | Rendered | Total time | p95 |
-| --- | ---: | ---: | ---: | ---: |
-| `ExperienceHolderBER` | 1,944 | 972 | 10.317 ms | 15.7 µs |
-| `TFChestRenderer` | 8,748 | 972 | 2.250 ms | 3.5 µs |
-| `RenderTileFusionCraftingCore` | 972 | 972 | 1.089 ms | 1.7 µs |
 
 ### Spark A/B
 
-Disabled capture `q8Uo3MqMnh` vs enabled D2=32 `YMkrNdFZiC`
-(note: entity count differs, 463 vs 462, so small deltas are noisy):
+Disabled capture vs enabled D2=32
 
 | Metric | Disabled | D2=32 | Delta |
 | --- | ---: | ---: | ---: |
@@ -79,33 +51,6 @@ ClusterLOD overhead in the D2=32 capture: `BlockEntityGate.evaluate` 44 ms inclu
 
 **User-measured result in the ATM10 scene:** about **2.5x FPS** after switching to `ultra`.
 
-## Installation
-
-Copy the jar into the instance's `mods` directory:
-
-```text
-build\libs\clusterlod-1.0.0.jar
-```
-
-The first run creates `config\clusterlod.json` automatically. No extra configuration
-is required.
-
-## Build & Release
-
-```powershell
-.\gradlew.bat build --console=plain
-```
-
-Jar: `build\libs\clusterlod-1.0.0.jar`
-
-Push a `v*` tag to have GitHub Actions build and create a Release with the jar:
-
-```powershell
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Workflow: `.github/workflows/release.yml`
 
 ## Quick start
 
