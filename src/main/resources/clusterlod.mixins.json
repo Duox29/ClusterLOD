@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.duox.clusterlod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.duox.clusterlod.mixin.ClusterLodMixinPlugin",
+  "mixins": [],
+  "client": [
+    "client.BlockEntityRenderDispatcherMixin",
+    "client.BlockEntityRenderDispatcherLightMixin",
+    "client.ClientChunkCacheMixin",
+    "client.ClientLevelMixin",
+    "client.ClientPacketListenerMixin",
+    "client.LevelRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
