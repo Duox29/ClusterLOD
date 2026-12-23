@@ -112,6 +112,26 @@ public final class ConfigManager {
         save();
     }
 
+    public static boolean addBlacklistEntry(String entry) {
+        if (entry == null) {
+            return false;
+        }
+        String normalized = entry.trim();
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        ClusterLodConfig current = get();
+        for (String existing : current.blacklist) {
+            if (existing != null && existing.equalsIgnoreCase(normalized)) {
+                return false;
+            }
+        }
+        current.blacklist.add(normalized);
+        clearPolicyCaches();
+        save();
+        return true;
+    }
+
     public static ClusterLodConfig snapshotConfig() {
         return GSON.fromJson(GSON.toJson(get()), ClusterLodConfig.class);
     }

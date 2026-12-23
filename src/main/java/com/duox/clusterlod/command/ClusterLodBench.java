@@ -23,6 +23,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -118,9 +119,16 @@ public final class ClusterLodBench {
         RESULTS.clear();
         snapshot = ConfigManager.snapshotConfig();
         ConfigManager.setPersistenceSuppressed(true);
-        send(String.format(Locale.ROOT,
-                "[bench] Starting %d profile(s), %ds each, mode=%s. Config will be restored afterwards.",
-                profiles.size(), seconds, advanced ? "advanced" : "simple"));
+        send(ClusterLodReportFormat.header("Bench started"));
+        send(Component.literal("  Profiles: ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.join(", ", profiles.stream()
+                        .map(ClusterLodProfiles.Profile::id)
+                        .toList())).withStyle(ChatFormatting.WHITE)));
+        send(Component.literal("  Duration: ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(seconds + "s each").withStyle(ChatFormatting.WHITE)));
+        send(Component.literal("  Mode:     ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(advanced ? "advanced" : "simple").withStyle(ChatFormatting.WHITE)));
+        send(Component.literal("  Config will be restored afterwards.").withStyle(ChatFormatting.DARK_GRAY));
         beginProfile();
         return 1;
     }
@@ -133,8 +141,10 @@ public final class ClusterLodBench {
         LightCache.onDimensionChanged();
         warmupTicksLeft = WARMUP_TICKS;
         measureStartNanos = 0L;
-        send(String.format(Locale.ROOT, "[bench] (%d/%d) %s: warming up...",
-                activeIndex + 1, activeProfiles.size(), profile.id()));
+        send(Component.literal("[ClusterLOD] ").withStyle(ChatFormatting.DARK_AQUA)
+                .append(Component.literal("Bench " + (activeIndex + 1) + "/" + activeProfiles.size()
+                        + ": " + profile.id()).withStyle(ChatFormatting.AQUA))
+                .append(Component.literal("  warming up...").withStyle(ChatFormatting.GRAY)));
     }
 
     public static void tick() {
@@ -166,15 +176,18 @@ public final class ClusterLodBench {
         Atlas.Report fullReport = Atlas.report(Integer.MAX_VALUE);
         RESULTS.add(new Result(profile, elapsedNanos, fullReport, GSON.toJsonTree(benchConfig).getAsJsonObject()));
 
-        send(formatResult(profile.id(), elapsedNanos, fullReport));
+        sendResult(profile.id(), elapsedNanos, fullReport);
         if (activeAdvanced) {
             Atlas.Report chatReport = Atlas.report(benchConfig.reportRows);
-            send(Atlas.formatSummary(fullReport));
-            send("Type | BE/f | ms/f | time share | skip | light hit | avg | p95");
-            for (Atlas.Row row : chatReport.rows()) {
-                send(Atlas.formatRow(chatReport, row));
+            if (!chatReport.rows().isEmpty()) {
+                send(Component.literal("  Top renderers:").withStyle(ChatFormatting.GRAY));
+                for (Component line : ClusterLodReportFormat.rows(chatReport)) {
+                    send(line);
+                }
             }
-            send(Atlas.formatHistogram(fullReport.distanceHistogram()));
+            for (Component line : ClusterLodReportFormat.distance(fullReport.distanceHistogram())) {
+                send(line);
+            }
         }
 
         activeIndex++;
@@ -185,7 +198,7 @@ public final class ClusterLodBench {
         }
     }
 
-    private static String formatResult(String name, long elapsedNanos, Atlas.Report report) {
+    private static void sendResult(String name, long elapsedNanos, Atlas.Report report) {
         long frames = report.frames();
         double elapsedMs = elapsedNanos / 1_000_000.0D;
         double avgFrameMs = frames > 0 ? elapsedMs / frames : 0.0D;
@@ -199,9 +212,26 @@ public final class ClusterLodBench {
                 : 0.0D;
         double bePerFrame = frames > 0 ? (double) report.candidates() / frames : 0.0D;
         double berMsPerFrame = frames > 0 ? (double) report.renderNanos() / frames / 1_000_000.0D : 0.0D;
-        return String.format(Locale.ROOT,
-                "[bench] %s | frames=%d | fps=%.1f | frame=%.2f ms | BE/f=%.1f | skip=%.1f%% | BER=%.3f ms/f | lightHit=%.1f%%",
-                name, frames, fps, avgFrameMs, bePerFrame, skipPercent, berMsPerFrame, lightHitPercent);
+        send(ClusterLodReportFormat.header("Bench result: " + name));
+        send(Component.literal("  Frames:   ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.valueOf(frames)).withStyle(ChatFormatting.WHITE))
+                .append(Component.literal("  FPS: ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(String.format(Locale.ROOT, "%.1f", fps))
+                        .withStyle(ChatFormatting.AQUA))
+                .append(Component.literal(String.format(Locale.ROOT, "  (%.2f ms/frame)", avgFrameMs))
+                        .withStyle(ChatFormatting.GRAY)));
+        send(Component.literal("  BE/f:     ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.format(Locale.ROOT, "%.1f", bePerFrame))
+                        .withStyle(ChatFormatting.AQUA))
+                .append(Component.literal("  skip: ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(String.format(Locale.ROOT, "%.1f%%", skipPercent))
+                        .withStyle(ChatFormatting.AQUA)));
+        send(Component.literal("  BER:      ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.format(Locale.ROOT, "%.3f ms/f", berMsPerFrame))
+                        .withStyle(ChatFormatting.AQUA))
+                .append(Component.literal("  lightHit: ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(String.format(Locale.ROOT, "%.1f%% (%d/%d)",
+                        lightHitPercent, report.lightHits(), lightLookups)).withStyle(ChatFormatting.AQUA)));
     }
 
     private static void finish() {
@@ -209,7 +239,8 @@ public final class ClusterLodBench {
             writeReport();
         }
         restoreSnapshot();
-        send("[bench] Done. Config restored.");
+        send(ClusterLodReportFormat.header("Bench done"));
+        send(Component.literal("  Config restored.").withStyle(ChatFormatting.GRAY));
         running = false;
         activeSource = null;
         activeProfiles = null;
@@ -264,9 +295,13 @@ public final class ClusterLodBench {
                 Files.createDirectories(parent);
             }
             Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
-            send("[bench] Report written to " + path);
+            send(ClusterLodReportFormat.header("Bench report written"));
+            send(Component.literal("  Path: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(path.toString()).withStyle(ChatFormatting.WHITE)));
         } catch (IOException exception) {
-            send("[bench] Failed to write report: " + exception.getMessage());
+            send(Component.literal("[ClusterLOD] ").withStyle(ChatFormatting.DARK_AQUA)
+                    .append(Component.literal("Failed to write bench report: " + exception.getMessage())
+                            .withStyle(ChatFormatting.RED)));
         }
     }
 
@@ -306,10 +341,10 @@ public final class ClusterLodBench {
         return 0;
     }
 
-    private static void send(String line) {
+    private static void send(Component component) {
         CommandSourceStack source = activeSource;
         if (source != null) {
-            source.sendSuccess(() -> Component.literal(line), false);
+            source.sendSuccess(() -> component, false);
         }
     }
 }

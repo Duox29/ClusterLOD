@@ -26,6 +26,7 @@ public class ClusterLOD {
             LightCache.configure(ConfigManager.get().lightCache.capacity);
             NeoForge.EVENT_BUS.addListener(ClientEvents::onRegisterClientCommands);
             NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTick);
+            NeoForge.EVENT_BUS.addListener(ClientEvents::onClientChat);
             NeoForge.EVENT_BUS.addListener(ClientEvents::onLoggingOut);
             LOGGER.info("ClusterLOD client modules initialized");
             if (ModCompat.isRenderPulsePresent()) {

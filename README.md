@@ -57,6 +57,7 @@ ClusterLOD overhead in the D2=32 capture: `BlockEntityGate.evaluate` 44 ms inclu
 ### Profiles
 
 ```text
+/clusterlod profile off
 /clusterlod profile light
 /clusterlod profile medium
 /clusterlod profile high
@@ -65,6 +66,7 @@ ClusterLOD overhead in the D2=32 capture: `BlockEntityGate.evaluate` 44 ms inclu
 
 | Profile | Gate | D1/D2 | Screen px | Budget | Blacklist | Light cache |
 | --- | --- | --- | ---: | ---: | --- | --- |
+| `off` | disabled | — | — | — | unchanged | disabled |
 | `light` | `WHITELIST` | 24 / 96 | 0 | 0 | vanilla | 16384 / 100t |
 | `medium` | `WHITELIST` | 16 / 64 | 2 | 0 | vanilla | 32768 / 400t |
 | `high` | `ALL` | 8 / 32 | 8 | 2 | vanilla | 32768 / 1200t |
@@ -80,8 +82,59 @@ ClusterLOD overhead in the D2=32 capture: `BlockEntityGate.evaluate` 44 ms inclu
 | `/clusterlod report` | Atlas table: BE/frame, ms/frame, skip %, light hit %, avg/p95, histogram |
 | `/clusterlod reset` | Reset Atlas and light-cache statistics |
 | `/clusterlod reload` | Reload `config/clusterlod.json`, apply capacity, clear caches |
-| `/clusterlod profile <light\|medium\|high\|ultra>` | Apply preset, save config, clear policy cache |
+| `/clusterlod profile <off\|light\|medium\|high\|ultra>` | Apply preset, save config, clear policy cache |
+| `/clusterlod scan [-r <range>]` | Scan loaded block entities in range and list renderer/BE names |
+| `/clusterlod blacklist` | Show usage and current blacklist |
+| `/clusterlod blacklist this` | Blacklist the block entity you are looking at (asks y/n) |
+| `/clusterlod blacklist <name>` | Blacklist by renderer/BE name (suggestions from last scan) |
+| `/clusterlod blacklist y\|n` | Confirm/cancel pending `this` blacklist |
+| `/clusterlod bench [profile...] [-t seconds] [-simple\|-advanced]` | Run synthetic in-game benchmark, then restore config |
 | `/clusterlod dump` | Write `config/clusterlod-report.json` with config + Atlas + light stats |
+
+### Scan & blacklist
+
+`/clusterlod scan` finds block entities in loaded chunks around the player. Range is
+in blocks, default `32`, allowed `1..512`:
+
+```text
+/clusterlod scan
+/clusterlod scan -r 64
+/clusterlod scan 64
+```
+
+The output groups block entities by renderer/type and shows the count, nearest
+distance, block-entity id and whether the type is already blacklisted. The scanned
+names are kept for blacklist suggestions and name resolution.
+
+```text
+[ClusterLOD] Scan results
+  Range: 64 blocks
+  Found: 137 block entities, 12 types
+  1. ChestRenderer  x48  nearest 3.2m  be=minecraft:chest  [blacklisted]
+  2. RenderUniversalCable  x31  nearest 1.8m  be=mekanism:universal_cable
+  Tip: /clusterlod blacklist this  or  /clusterlod blacklist <name>
+```
+
+`/clusterlod blacklist` excludes a renderer from ClusterLOD gating (it will always
+render full). Entries are written to `config/clusterlod.json` and the policy cache
+is cleared immediately.
+
+```text
+/clusterlod blacklist this
+/clusterlod blacklist RenderUniversalCable
+/clusterlod blacklist minecraft:chest
+/clusterlod blacklist y
+/clusterlod blacklist n
+```
+
+- `this` raycasts the block you are looking at (up to 64 blocks, or the last scan
+  range if larger), prints a confirmation prompt and waits up to 30 seconds.
+  Confirm with the clickable `[Yes]`/`[No]` buttons, by typing `y`/`n` in chat, or
+  with `/clusterlod blacklist y|n`.
+- `<name>` accepts a renderer class, simple renderer name or block-entity id.
+  Tab-completion is populated from the last `/clusterlod scan`.
+- `/clusterlod blacklist` without arguments shows usage, pending confirmation and
+  the current entries.
 
 ### Key config
 
@@ -114,6 +167,14 @@ ClusterLOD overhead in the D2=32 capture: `BlockEntityGate.evaluate` 44 ms inclu
 ```text
 /clusterlod report
 /clusterlod dump
+```
+
+Or run the in-game benchmark, which cycles profiles, restores the config afterwards
+and writes `config/clusterlod-bench.json` in `-advanced` mode:
+
+```text
+/clusterlod bench ultra -t 10
+/clusterlod bench light medium high ultra -t 15 -advanced
 ```
 
 3. Capture Spark while testing:
