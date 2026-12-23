@@ -53,6 +53,7 @@ public final class ConfigManager {
     private static int lightCacheTtl = 100;
     private static boolean dirty;
     private static int ticksUntilSave;
+    private static boolean persistenceSuppressed;
 
     private ConfigManager() {
     }
@@ -111,6 +112,34 @@ public final class ConfigManager {
         save();
     }
 
+    public static ClusterLodConfig snapshotConfig() {
+        return GSON.fromJson(GSON.toJson(get()), ClusterLodConfig.class);
+    }
+
+    public static void applyTransientProfile(ClusterLodProfiles.Profile profile) {
+        ClusterLodConfig current = get();
+        ClusterLodProfiles.apply(current, profile);
+        current.sanitize();
+        applyDerivedConfig();
+        clearPolicyCaches();
+        dirty = false;
+        ticksUntilSave = 0;
+    }
+
+    public static void restoreConfig(ClusterLodConfig snapshot) {
+        config = snapshot;
+        config.sanitize();
+        loaded = true;
+        applyDerivedConfig();
+        clearPolicyCaches();
+        dirty = false;
+        ticksUntilSave = 0;
+    }
+
+    public static void setPersistenceSuppressed(boolean suppressed) {
+        persistenceSuppressed = suppressed;
+    }
+
     public static ClusterLodConfig get() {
         if (!loaded) {
             load();
@@ -154,6 +183,9 @@ public final class ConfigManager {
     }
 
     public static void save() {
+        if (persistenceSuppressed) {
+            return;
+        }
         try {
             Path parent = CONFIG_PATH.getParent();
             if (parent != null) {
@@ -176,7 +208,7 @@ public final class ConfigManager {
     }
 
     public static void tick() {
-        if (!dirty) {
+        if (!dirty || persistenceSuppressed) {
             return;
         }
         if (--ticksUntilSave <= 0) {
@@ -330,6 +362,10 @@ public final class ConfigManager {
 
     public static Path reportPath() {
         return REPORT_PATH;
+    }
+
+    public static Path benchPath() {
+        return FMLPaths.CONFIGDIR.get().resolve("clusterlod-bench.json");
     }
 
     private static void applyDerivedConfig() {

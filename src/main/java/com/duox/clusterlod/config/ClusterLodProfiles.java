@@ -6,6 +6,7 @@ import java.util.Locale;
 
 public final class ClusterLodProfiles {
     public enum Profile {
+        OFF("off"),
         LIGHT("light"),
         MEDIUM("medium"),
         HIGH("high"),
@@ -35,7 +36,7 @@ public final class ClusterLodProfiles {
         }
     }
 
-    private static final List<String> NAMES = List.of("light", "medium", "high", "ultra");
+    private static final List<String> NAMES = List.of("off", "light", "medium", "high", "ultra");
 
     private ClusterLodProfiles() {
     }
@@ -45,10 +46,19 @@ public final class ClusterLodProfiles {
     }
 
     public static void apply(ClusterLodConfig config, Profile profile) {
+        if (profile == Profile.OFF) {
+            config.enabled = false;
+            config.gate.enabled = false;
+            config.lightCache.enabled = false;
+            resetTypeOverrides(config);
+            return;
+        }
         config.enabled = true;
         config.gate.enabled = true;
         config.lightCache.enabled = true;
         switch (profile) {
+            case OFF -> {
+            }
             case LIGHT -> applyLight(config);
             case MEDIUM -> applyMedium(config);
             case HIGH -> applyHigh(config);

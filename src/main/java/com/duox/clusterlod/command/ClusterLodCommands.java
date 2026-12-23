@@ -51,6 +51,13 @@ public final class ClusterLodCommands {
                                 .executes(context -> profile(
                                         context.getSource(),
                                         StringArgumentType.getString(context, "mode")))))
+                .then(Commands.literal("bench")
+                        .executes(context -> ClusterLodBench.start(context.getSource(), ""))
+                        .then(Commands.argument("args", StringArgumentType.greedyString())
+                                .suggests(ClusterLodBench::suggest)
+                                .executes(context -> ClusterLodBench.start(
+                                        context.getSource(),
+                                        StringArgumentType.getString(context, "args")))))
                 .then(Commands.literal("dump").executes(context -> dump(context.getSource()))));
     }
 
@@ -113,8 +120,8 @@ public final class ClusterLodCommands {
 
     private static int profileStatus(CommandSourceStack source) {
         ClusterLodConfig config = ConfigManager.get();
-        send(source, "ClusterLOD profiles: light, medium, high, ultra");
-        send(source, "Usage: /clusterlod profile <light|medium|high|ultra>");
+        send(source, "ClusterLOD profiles: off, light, medium, high, ultra");
+        send(source, "Usage: /clusterlod profile <off|light|medium|high|ultra>");
         send(source, "Current: mode=" + config.gate.mode
                 + ", D1=" + config.gate.fullDistance
                 + ", D2=" + config.gate.skipDistance
@@ -128,7 +135,7 @@ public final class ClusterLodCommands {
         ClusterLodProfiles.Profile profile = ClusterLodProfiles.Profile.parse(name);
         if (profile == null) {
             source.sendFailure(Component.literal("Unknown ClusterLOD profile '" + name
-                    + "'. Use light, medium, high, ultra."));
+                    + "'. Use off, light, medium, high, ultra."));
             return 0;
         }
         ConfigManager.applyProfile(profile);

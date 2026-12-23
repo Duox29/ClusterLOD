@@ -1,6 +1,7 @@
 package com.duox.clusterlod.client;
 
 import com.duox.clusterlod.command.ClusterLodCommands;
+import com.duox.clusterlod.command.ClusterLodBench;
 import com.duox.clusterlod.config.ConfigManager;
 import com.duox.clusterlod.light.LightCache;
 import com.duox.clusterlod.runtime.RenderContext;
@@ -19,9 +20,11 @@ public final class ClientEvents {
 
     public static void onClientTick(ClientTickEvent.Post event) {
         ConfigManager.tick();
+        ClusterLodBench.tick();
     }
 
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClusterLodBench.cancel();
         ConfigManager.flushNow();
         LightCache.onDimensionChanged();
         RenderContext.clear();
