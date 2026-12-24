@@ -32,6 +32,9 @@ public final class ClusterLodMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".client.SodiumWorldRendererMixin")) {
             return SODIUM_PRESENT;
         }
+        if (mixinClassName.endsWith(".client.SodiumRenderSectionMixin")) {
+            return SODIUM_PRESENT;
+        }
         return true;
     }
 

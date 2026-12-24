@@ -13,6 +13,7 @@
     "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
     "client.LevelRendererMixin",
+    "client.SodiumRenderSectionMixin",
     "client.SodiumWorldRendererMixin"
   ],
   "injectors": {

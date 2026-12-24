@@ -58,6 +58,10 @@ public final class BlockEntityGateCache {
         return entry;
     }
 
+    public static long epoch() {
+        return epoch;
+    }
+
     public static void clear() {
         epoch++;
     }

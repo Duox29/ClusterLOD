@@ -102,6 +102,14 @@ public final class Atlas {
         stats.skipped++;
     }
 
+    public static void onSectionSkipped(RendererStats stats, int count, int bucket) {
+        if (stats == null || count <= 0) {
+            return;
+        }
+        stats.distanceHistogram[bucket] += count;
+        stats.skipped += count;
+    }
+
     public static int frameRendered(TypePolicy policy) {
         return (int) policy.stats().frameRendered;
     }

@@ -54,6 +54,7 @@ public final class RenderBoundsCache {
     private static final int MAX_CHUNK_ENTRIES = 65536;
     private static final Long2ObjectOpenHashMap<ChunkGeneration> CHUNKS = new Long2ObjectOpenHashMap<>();
     private static long epoch = 1L;
+    private static long invalidationVersion = 1L;
 
     private RenderBoundsCache() {
     }
@@ -70,6 +71,19 @@ public final class RenderBoundsCache {
             return null;
         }
         return entry;
+    }
+
+    public static long epoch() {
+        return epoch;
+    }
+
+    public static long invalidationVersion() {
+        return invalidationVersion;
+    }
+
+    public static long chunkVersion(int chunkX, int chunkZ) {
+        ChunkGeneration chunk = CHUNKS.get(ChunkPos.asLong(chunkX, chunkZ));
+        return chunk != null ? chunk.value : 0L;
     }
 
     public static void put(BlockEntity blockEntity, BlockEntityRenderer<?> renderer, AABB bounds) {
@@ -103,12 +117,21 @@ public final class RenderBoundsCache {
     }
 
     public static void invalidate(BlockEntity blockEntity) {
+        if (blockEntity == null) {
+            return;
+        }
         if (blockEntity instanceof Holder holder) {
             holder.clusterlodSetRenderBounds(null);
         }
+        BlockPos pos = blockEntity.getBlockPos();
+        if (pos != null) {
+            bumpChunk(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        }
+        invalidationVersion++;
     }
 
     public static void invalidateAround(BlockPos pos) {
+        invalidationVersion++;
         int chunkX = pos.getX() >> 4;
         int chunkZ = pos.getZ() >> 4;
         bumpChunk(ChunkPos.asLong(chunkX, chunkZ));
@@ -141,6 +164,7 @@ public final class RenderBoundsCache {
     }
 
     public static void invalidateChunk(int chunkX, int chunkZ) {
+        invalidationVersion++;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 bumpChunk(ChunkPos.asLong(chunkX + dx, chunkZ + dz));
@@ -151,6 +175,7 @@ public final class RenderBoundsCache {
     public static void clear() {
         CHUNKS.clear();
         epoch++;
+        invalidationVersion++;
     }
 
     private static ChunkGeneration chunkFor(long chunkKey) {
@@ -161,6 +186,7 @@ public final class RenderBoundsCache {
         if (CHUNKS.size() >= MAX_CHUNK_ENTRIES) {
             CHUNKS.clear();
             epoch++;
+            invalidationVersion++;
         }
         chunk = new ChunkGeneration();
         CHUNKS.put(chunkKey, chunk);

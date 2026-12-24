@@ -102,6 +102,29 @@ public final class BlockEntityGate {
         return -1;
     }
 
+    public static double maxSkipExtent(
+            BlockEntity blockEntity,
+            BlockEntityRenderer<?> renderer,
+            TypePolicy policy
+    ) {
+        if (!policy.cacheRenderBounds()) {
+            return DEFAULT_BOUNDS_RADIUS;
+        }
+        if (!(blockEntity instanceof RenderBoundsCache.Holder)) {
+            return Double.POSITIVE_INFINITY;
+        }
+        RenderBoundsCache.Entry cachedBounds = RenderBoundsCache.get(blockEntity, renderer);
+        if (cachedBounds != null) {
+            return cachedBounds.maxExtent();
+        }
+        if (!blockEntity.hasLevel() || !blockEntity.getType().isValid(blockEntity.getBlockState())) {
+            return -1.0D;
+        }
+        AABB box = renderBox(renderer, blockEntity);
+        RenderBoundsCache.put(blockEntity, renderer, box);
+        return RenderBoundsCache.computeMaxExtent(blockEntity.getBlockPos(), box);
+    }
+
     public static void clearDecision(BlockEntity blockEntity) {
         if (pendingEntity == blockEntity) {
             clearPendingDecision();
