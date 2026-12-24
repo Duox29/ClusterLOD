@@ -1,6 +1,7 @@
 package com.duox.clusterlod.mixin.client;
 
 import com.duox.clusterlod.light.LightCache;
+import com.duox.clusterlod.render.RenderBoundsCache;
 import java.util.function.Consumer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,10 +35,12 @@ public abstract class ClientChunkCacheMixin {
             CallbackInfoReturnable<LevelChunk> callbackInfo
     ) {
         LightCache.onLightUpdate();
+        RenderBoundsCache.invalidateChunk(x, z);
     }
 
     @Inject(method = "drop", at = @At("HEAD"))
     private void clusterlod$onChunkDrop(ChunkPos pos, CallbackInfo callbackInfo) {
         LightCache.onLightUpdate();
+        RenderBoundsCache.invalidateChunk(pos.x, pos.z);
     }
 }

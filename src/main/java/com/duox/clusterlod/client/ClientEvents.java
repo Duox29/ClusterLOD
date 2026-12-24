@@ -6,6 +6,7 @@ import com.duox.clusterlod.command.ClusterLodBlacklist;
 import com.duox.clusterlod.command.ClusterLodScan;
 import com.duox.clusterlod.config.ConfigManager;
 import com.duox.clusterlod.light.LightCache;
+import com.duox.clusterlod.render.RenderBoundsCache;
 import com.duox.clusterlod.runtime.RenderContext;
 
 import net.neoforged.neoforge.client.event.ClientChatEvent;
@@ -39,6 +40,7 @@ public final class ClientEvents {
         ClusterLodScan.clear();
         ConfigManager.flushNow();
         LightCache.onDimensionChanged();
+        RenderBoundsCache.clear();
         RenderContext.clear();
     }
 }

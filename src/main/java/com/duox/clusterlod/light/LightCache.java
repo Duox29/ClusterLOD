@@ -72,6 +72,9 @@ public final class LightCache {
     }
 
     public static void onBlockChanged(BlockPos pos) {
+        if (!ConfigManager.isLightCacheEffective()) {
+            return;
+        }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
@@ -82,10 +85,16 @@ public final class LightCache {
     }
 
     public static void onLightUpdate() {
+        if (!ConfigManager.isLightCacheEffective()) {
+            return;
+        }
         cache.clear();
     }
 
     public static void onDimensionChanged() {
+        if (!ConfigManager.isLightCacheEffective()) {
+            return;
+        }
         cache.clear();
     }
 

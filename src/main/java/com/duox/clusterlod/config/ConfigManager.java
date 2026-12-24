@@ -17,6 +17,7 @@ import com.duox.clusterlod.atlas.Atlas;
 import com.duox.clusterlod.atlas.RendererStats;
 import com.duox.clusterlod.compat.ModCompat;
 import com.duox.clusterlod.core.GatePolicy;
+import com.duox.clusterlod.render.BlockEntityGateCache;
 import com.duox.clusterlod.render.TypePolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -27,7 +28,9 @@ import com.google.gson.JsonParser;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.client.extensions.IBlockEntityRendererExtension;
 import net.neoforged.fml.loading.FMLPaths;
 
 public final class ConfigManager {
@@ -358,6 +361,7 @@ public final class ConfigManager {
                 gated,
                 forceSkip,
                 offScreenProtected,
+                overridesRenderBounds(rendererClassRef),
                 current.gate.lodFallbackFull,
                 budget,
                 adapter.id(),
@@ -401,6 +405,16 @@ public final class ConfigManager {
         UNREGISTERED_POLICY_CACHE.clear();
         Arrays.fill(DIRECT_CACHE_KEYS, null);
         Arrays.fill(DIRECT_CACHE_VALUES, null);
+        BlockEntityGateCache.clear();
+    }
+
+    private static boolean overridesRenderBounds(Class<?> rendererClass) {
+        try {
+            return rendererClass.getMethod("getRenderBoundingBox", BlockEntity.class).getDeclaringClass()
+                    != IBlockEntityRendererExtension.class;
+        } catch (NoSuchMethodException | SecurityException exception) {
+            return true;
+        }
     }
 
     private static void mergeDefaults(JsonObject defaults, JsonObject parsed) {

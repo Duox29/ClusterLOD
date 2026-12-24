@@ -45,15 +45,12 @@ public final class Atlas {
     }
 
     private static final Map<String, RendererStats> RENDERERS = new LinkedHashMap<>();
+    private static final List<RendererStats> RENDERER_LIST = new ArrayList<>();
     private static long frameId;
     private static long frames;
-    private static long candidates;
-    private static long skipped;
-    private static long rendered;
     private static long renderNanos;
     private static long lightHits;
     private static long lightMisses;
-    private static final long[] DISTANCE_HISTOGRAM = new long[GatePolicy.DISTANCE_BUCKETS];
     private static RendererStats activeStats;
     private static BlockEntity activeBlockEntity;
     private static long activeStartNanos;
@@ -64,6 +61,9 @@ public final class Atlas {
     public static void beginFrame(long newFrameId) {
         frameId = newFrameId;
         frames++;
+        for (int i = 0; i < RENDERER_LIST.size(); i++) {
+            RENDERER_LIST.get(i).frameRendered = 0L;
+        }
     }
 
     public static RendererStats statsFor(String key, String displayName, String blockEntityType) {
@@ -71,45 +71,49 @@ public final class Atlas {
         if (stats == null) {
             stats = new RendererStats(key, displayName, blockEntityType);
             RENDERERS.put(key, stats);
+            RENDERER_LIST.add(stats);
         }
         return stats;
     }
 
-    public static void onCandidate(TypePolicy policy, double distance) {
-        recordCandidate(policy, GatePolicy.distanceBucket(distance));
+    public static int onCandidate(TypePolicy policy, double distance) {
+        return recordCandidate(policy, GatePolicy.distanceBucket(distance));
     }
 
-    public static void onCandidateSquared(TypePolicy policy, double distanceSquared) {
-        recordCandidate(policy, GatePolicy.distanceBucketSquared(distanceSquared));
+    public static int onCandidateSquared(TypePolicy policy, double distanceSquared) {
+        return recordCandidate(policy, GatePolicy.distanceBucketSquared(distanceSquared));
     }
 
-    private static void recordCandidate(TypePolicy policy, int bucket) {
+    private static int recordCandidate(TypePolicy policy, int bucket) {
         RendererStats stats = policy.stats();
-        stats.touchFrame(frameId);
-        stats.seen++;
-        stats.frameSeen++;
         stats.distanceHistogram[bucket]++;
-        DISTANCE_HISTOGRAM[bucket]++;
-        candidates++;
+        return (int) stats.frameRendered;
+    }
+
+    public static void onCandidateSkipped(TypePolicy policy, double distanceSquared) {
+        RendererStats stats = policy.stats();
+        int bucket = GatePolicy.distanceBucketSquared(distanceSquared);
+        stats.distanceHistogram[bucket]++;
+        stats.skipped++;
     }
 
     public static void onSkip(TypePolicy policy) {
         RendererStats stats = policy.stats();
         stats.skipped++;
-        stats.frameSkipped++;
-        skipped++;
     }
 
     public static int frameRendered(TypePolicy policy) {
-        RendererStats stats = policy.stats();
-        return (int) Math.min(Integer.MAX_VALUE, stats.frameRendered);
+        return (int) policy.stats().frameRendered;
+    }
+
+    public static int frameRenderedCurrent(TypePolicy policy) {
+        return (int) policy.stats().frameRendered;
     }
 
     public static void startRender(BlockEntity blockEntity, TypePolicy policy) {
         RendererStats stats = policy.stats();
         stats.frameRendered++;
         stats.rendered++;
-        rendered++;
 
         activeBlockEntity = blockEntity;
         activeStats = stats;
@@ -158,28 +162,33 @@ public final class Atlas {
             stats.reset();
         }
         frames = 0L;
-        candidates = 0L;
-        skipped = 0L;
-        rendered = 0L;
         renderNanos = 0L;
         lightHits = 0L;
         lightMisses = 0L;
-        for (int i = 0; i < DISTANCE_HISTOGRAM.length; i++) {
-            DISTANCE_HISTOGRAM[i] = 0L;
-        }
     }
 
     public static Report report(int limit) {
         List<Row> rows = new ArrayList<>(RENDERERS.size());
+        long candidates = 0L;
+        long skipped = 0L;
+        long rendered = 0L;
+        long[] distanceHistogram = new long[GatePolicy.DISTANCE_BUCKETS];
         for (RendererStats stats : RENDERERS.values()) {
-            if (stats.seen == 0L) {
+            long seen = stats.rendered + stats.skipped;
+            if (seen == 0L) {
                 continue;
+            }
+            candidates += seen;
+            skipped += stats.skipped;
+            rendered += stats.rendered;
+            for (int i = 0; i < distanceHistogram.length; i++) {
+                distanceHistogram[i] += stats.distanceHistogram[i];
             }
             rows.add(new Row(
                     stats.key,
                     stats.displayName,
                     stats.blockEntityType,
-                    stats.seen,
+                    seen,
                     stats.skipped,
                     stats.rendered,
                     stats.totalNanos,
@@ -204,7 +213,7 @@ public final class Atlas {
                 renderNanos,
                 lightHits,
                 lightMisses,
-                DISTANCE_HISTOGRAM.clone(),
+                distanceHistogram,
                 rows
         );
     }
@@ -293,7 +302,7 @@ public final class Atlas {
     public static int rendererTypeCount() {
         int count = 0;
         for (RendererStats stats : RENDERERS.values()) {
-            if (stats.seen > 0L) {
+            if (stats.rendered + stats.skipped > 0L) {
                 count++;
             }
         }

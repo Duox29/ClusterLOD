@@ -219,6 +219,19 @@ public final class ClusterLodBenchmark {
                     GatePolicy.distanceBucket(distance) == GatePolicy.distanceBucketSquared(distance * distance),
                     "squared distance bucket mismatch"
             );
+            require(
+                    policy.evaluate(distance, 1.0D, 1000.0D)
+                            == policy.evaluateSquared(distance * distance, 1.0D, 1000.0D),
+                    "squared gate decision mismatch"
+            );
+        }
+        GatePolicy screenPolicy = new GatePolicy(24.0D, 96.0D, 8.0D);
+        for (double distance = 0.0D; distance <= 300.0D; distance += 0.5D) {
+            require(
+                    screenPolicy.evaluate(distance, 1.0D, 1000.0D)
+                            == screenPolicy.evaluateSquared(distance * distance, 1.0D, 1000.0D),
+                    "squared screen-size gate decision mismatch"
+            );
         }
 
         FakeWorld world = new FakeWorld();

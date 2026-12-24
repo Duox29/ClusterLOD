@@ -9,11 +9,15 @@ public final class GatePolicy {
     private final double fullDistance;
     private final double skipDistance;
     private final double minScreenPixels;
+    private final double fullDistanceSquared;
+    private final double skipDistanceSquared;
 
     public GatePolicy(double fullDistance, double skipDistance, double minScreenPixels) {
         this.fullDistance = Math.max(1.0D, fullDistance);
         this.skipDistance = Math.max(this.fullDistance, skipDistance);
         this.minScreenPixels = Math.max(0.0D, minScreenPixels);
+        this.fullDistanceSquared = this.fullDistance * this.fullDistance;
+        this.skipDistanceSquared = this.skipDistance * this.skipDistance;
     }
 
     public int evaluate(double distance, double radius, double projectionScale) {
@@ -24,6 +28,23 @@ public final class GatePolicy {
             return SKIP;
         }
         if (this.minScreenPixels > 0.0D && projectionScale > 0.0D) {
+            double pixels = Math.max(0.0D, radius) * projectionScale / Math.max(distance, 1.0E-6D);
+            if (pixels < this.minScreenPixels) {
+                return SKIP;
+            }
+        }
+        return LOD;
+    }
+
+    public int evaluateSquared(double distanceSquared, double radius, double projectionScale) {
+        if (distanceSquared <= this.fullDistanceSquared) {
+            return FULL;
+        }
+        if (distanceSquared > this.skipDistanceSquared) {
+            return SKIP;
+        }
+        if (this.minScreenPixels > 0.0D && projectionScale > 0.0D) {
+            double distance = Math.sqrt(distanceSquared);
             double pixels = Math.max(0.0D, radius) * projectionScale / Math.max(distance, 1.0E-6D);
             if (pixels < this.minScreenPixels) {
                 return SKIP;
@@ -66,11 +87,8 @@ public final class GatePolicy {
     }
 
     public static int distanceBucketSquared(double distanceSquared) {
-        if (distanceSquared < 256.0D) {
-            return 0;
-        }
         if (distanceSquared < 1024.0D) {
-            return 1;
+            return distanceSquared < 256.0D ? 0 : 1;
         }
         if (distanceSquared < 4096.0D) {
             return 2;

@@ -10,7 +10,6 @@ public final class RendererStats {
     final String key;
     final String displayName;
     final String blockEntityType;
-    long seen;
     long skipped;
     long rendered;
     long totalNanos;
@@ -20,24 +19,12 @@ public final class RendererStats {
     final long[] ring = new long[RING_SIZE];
     int ringIndex;
     int ringCount;
-    long frameId = Long.MIN_VALUE;
-    long frameSeen;
-    long frameSkipped;
     long frameRendered;
 
     RendererStats(String key, String displayName, String blockEntityType) {
         this.key = key;
         this.displayName = displayName;
         this.blockEntityType = blockEntityType;
-    }
-
-    void touchFrame(long currentFrameId) {
-        if (this.frameId != currentFrameId) {
-            this.frameId = currentFrameId;
-            this.frameSeen = 0L;
-            this.frameSkipped = 0L;
-            this.frameRendered = 0L;
-        }
     }
 
     void recordSample(long nanos) {
@@ -49,7 +36,6 @@ public final class RendererStats {
     }
 
     void reset() {
-        this.seen = 0L;
         this.skipped = 0L;
         this.rendered = 0L;
         this.totalNanos = 0L;
@@ -59,9 +45,6 @@ public final class RendererStats {
         Arrays.fill(this.ring, 0L);
         this.ringIndex = 0;
         this.ringCount = 0;
-        this.frameId = Long.MIN_VALUE;
-        this.frameSeen = 0L;
-        this.frameSkipped = 0L;
         this.frameRendered = 0L;
     }
 

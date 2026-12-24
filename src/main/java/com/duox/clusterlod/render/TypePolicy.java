@@ -12,6 +12,7 @@ public final class TypePolicy {
     private final boolean gated;
     private final boolean forceSkip;
     private final boolean offScreenProtected;
+    private final boolean cacheRenderBounds;
     private final boolean lodFallbackFull;
     private final int budget;
     private final String adapterId;
@@ -32,6 +33,7 @@ public final class TypePolicy {
             boolean gated,
             boolean forceSkip,
             boolean offScreenProtected,
+            boolean cacheRenderBounds,
             boolean lodFallbackFull,
             int budget,
             String adapterId,
@@ -48,6 +50,7 @@ public final class TypePolicy {
         this.gated = gated;
         this.forceSkip = forceSkip;
         this.offScreenProtected = offScreenProtected;
+        this.cacheRenderBounds = cacheRenderBounds;
         this.lodFallbackFull = lodFallbackFull;
         this.budget = budget;
         this.adapterId = adapterId;
@@ -90,6 +93,10 @@ public final class TypePolicy {
 
     public boolean offScreenProtected() {
         return this.offScreenProtected;
+    }
+
+    public boolean cacheRenderBounds() {
+        return this.cacheRenderBounds;
     }
 
     public boolean lodFallbackFull() {

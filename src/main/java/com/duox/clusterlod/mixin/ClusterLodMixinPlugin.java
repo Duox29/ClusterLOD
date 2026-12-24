@@ -10,7 +10,10 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class ClusterLodMixinPlugin implements IMixinConfigPlugin {
     private static final String RENDER_PULSE_LIGHT_CACHE =
             "com/renderpulse/client/LightColorCache.class";
+    private static final String SODIUM_WORLD_RENDERER =
+            "net/caffeinemc/mods/sodium/client/render/SodiumWorldRenderer.class";
     private static final boolean RENDER_PULSE_PRESENT = hasResource(RENDER_PULSE_LIGHT_CACHE);
+    private static final boolean SODIUM_PRESENT = hasResource(SODIUM_WORLD_RENDERER);
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -25,6 +28,9 @@ public final class ClusterLodMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".client.BlockEntityRenderDispatcherLightMixin")) {
             return !RENDER_PULSE_PRESENT;
+        }
+        if (mixinClassName.endsWith(".client.SodiumWorldRendererMixin")) {
+            return SODIUM_PRESENT;
         }
         return true;
     }

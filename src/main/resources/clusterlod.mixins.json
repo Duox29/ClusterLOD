@@ -6,12 +6,14 @@
   "plugin": "com.duox.clusterlod.mixin.ClusterLodMixinPlugin",
   "mixins": [],
   "client": [
+    "client.BlockEntityMixin",
     "client.BlockEntityRenderDispatcherMixin",
     "client.BlockEntityRenderDispatcherLightMixin",
     "client.ClientChunkCacheMixin",
     "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
-    "client.LevelRendererMixin"
+    "client.LevelRendererMixin",
+    "client.SodiumWorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
